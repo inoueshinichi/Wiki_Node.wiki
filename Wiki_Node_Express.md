@@ -35,7 +35,35 @@ app.use('your/path/to/users/:id', (req, res, next) => {
 });
 
 // e.g.3 (app.{METHOD}())
-app.get('your/path/to/users:id', (req, res, next) => {
+app.get('your/path/to/users/:id', (req, res, next) => {
   res.end(req.params.id);
 });
 ```
++ `next('route')`は, `app.{METHOD}()`または`router.{METHOD}()`内でのみ使用できる.
+
+```
+// JS
+
+// e.g.4 (router)
+app.get('your/path/to/users/:id', 
+  (req, res, next) => {
+    // Skip to the next route if the user id is 0
+    if (Number(req.params.id) === 0) {
+      next('route');
+    } else {
+      next();
+    }
+  },
+  (req, res, next) => {
+    // render a regular page
+    res.render('regular');
+});
+
+// id=0の特別なURLルート
+app.get('your/path/to/users/:id',
+  (req, res, next) => {
+    res.render('special');
+});
+
+```
+  
