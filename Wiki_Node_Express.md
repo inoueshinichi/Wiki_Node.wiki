@@ -134,3 +134,24 @@ app.use((err, req, res, next) => {
 + express.static() : HTMLや画像など静的リソースを提供する
 + express.json() : `Content Type: application/json; charset=utf-8` JSONペイロードで受信したリクエストを解析
 + express.urlencoded() : `Content Type: application/x-www-form-urlencoded; charset=utf-8` URLエンコードされたペイロードで受信したリクエストを解析
+
+
+### サードパーティミドルウェア
++ npmでインストールしたライブラリをミドルウェアとして採用
++ `$ npm install cors`
+
+```
+const express = require('express');
+const app = express();
+const cors = require('cors');
+
+// アプリケーションレベル
+app.use(cors);
+
+// APIレベル
+app.get('/your/path/to/usr/:id', cors, (req, res) => {
+  const id = req.params.id;
+  ...
+});
+```
+
