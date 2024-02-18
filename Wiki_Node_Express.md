@@ -4,6 +4,14 @@
 +
 +
 
+## Express
+```
+const express = require('express');
+const app = express();
+
+...
+```
+
 ## ミドルウェア
 + アプリケーションレベル
 + ルーターレベル
@@ -66,4 +74,49 @@ app.get('your/path/to/users/:id',
 });
 
 ```
-  
+ 
+### ルーターレベル (基本使わない)
++ routerオブジェクトにバインディングされている点を除いてアプリケーションレベルと同等の挙動をする
++ router.use()関数
++ router.{METHOD}()関数
+
+例1<br />
+```
+// JS
+
+const router = express.Router();
+
+// ルータへ通達されるすべてのリクエストに対して実行される
+router.use((req, res, next) => {
+  ...
+  next();
+});
+
+// '/'パスにrouterミドルウェアをマウント
+app.use('/', router);
+```
+
+例2<br />
+```
+// next('router')で残りのルータミドルウェアをスキップする
+const app = express();
+const router = express.Router();
+
+router.use((req, res, next) => {
+  if (!req.headers['x-auth']) {
+    return next('router'); // 後述のapp.use('/admin', router, (req, res) => {}); のCB関数(req, res)をスキップ
+  } else {
+    next(); // 後述のrouter.get('/', (req, res) => {}) に到着
+  }
+});
+
+router.get('/', (req, res) => {
+  res.send('hello user!');
+});
+
+app.use('/admin', router, (req, res) => {
+  res.sendStatus(404); // 禁止
+});
+```
+
+### エラー処理ミドルウェア
