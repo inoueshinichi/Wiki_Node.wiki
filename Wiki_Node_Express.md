@@ -104,7 +104,7 @@ const router = express.Router();
 
 router.use((req, res, next) => {
   if (!req.headers['x-auth']) {
-    return next('router'); // 後述のapp.use('/admin', router, (req, res) => {}); のCB関数(req, res)をスキップ
+    return next('router'); // 後述のapp.use('/admin', router, (req, res) => {});のCB関数に飛ぶ
   } else {
     next(); // 後述のrouter.get('/', (req, res) => {}) に到着
   }
@@ -120,3 +120,17 @@ app.use('/admin', router, (req, res) => {
 ```
 
 ### エラー処理ミドルウェア
++ 常に4つの引数を使う
+
+```
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).send("Something broken!");
+  // サーバーエラー
+});
+```
+
+### 標準装備のミドルウェア
++ express.static() : HTMLや画像など静的リソースを提供する
++ express.json() : `Content Type: application/json; charset=utf-8` JSONペイロードで受信したリクエストを解析
++ express.urlencoded() : `Content Type: application/x-www-form-urlencoded; charset=utf-8` URLエンコードされたペイロードで受信したリクエストを解析
