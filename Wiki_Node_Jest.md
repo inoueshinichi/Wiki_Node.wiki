@@ -39,19 +39,105 @@ beforeEach(() => {
 });
 ```
 
-## 独自のMock関数
+## モジュールのモック化
++ require()でローディングするモジュールをモック化できる
++ jest.mock('your/path/to/*.[js|ts]', モック化したモジュールの戻り値)
+
 ```
-jest.beforeEach(() => {
-  mockRedisScanStream = jest.fn();
-  mockRedisGet = jest.fn();
+const mockRedisGet = jest.fn();
+const mockRedisScanSteam = jest.fn();
+
+jest.mock('your/path/to/file', () => {
+  return {
+    getClient: jest.fn().mockImplementation(
+      () => {
+        return {
+          get: mockRedisGet,
+          scanStream: mockRedisScanStream
+        };
+      });
+    }),
+
+    getSomeone: jest.fn().mockImplementation(
+      () => { return ... }
+    );
+  };
+});
+```
+
+## テスト
++ 下記2行は同じ
++ jest.expect(jest.fn().mock.calls.length).toStrictEqual({number})
++ jest.expect(jest.fn()).toHaveBeenCalledTimes({number})
+
+| テスト構文 | 意味 |
+| :-- | :-- |
+| jest.expect({value}).toStrictEqual({value}) | 戻り値のチェック |
+| jest.expect({value}).toHaveBeenCalledTimes({number}) | 呼び出し回数 |
+| jest.expect({value}).toHaveBeenCalledWith(...) | 呼び出し |
+| jest.expect({value}).objectContaining({...}) | 中身の確認 |
+| jest.expect({value}).assertions(...) | アサーション |
+
+
+## モックによるテスト
+```
+// handlers/users.test.js
+
+const mockRedisGet = jest.fn();
+const mockRedisScanStream = jest.fn();
+
+jest.mock('../lib/redis', () => {
+  return {
+    getClient: jest.fn().mockImplementation(
+      () => {
+        return {
+          get: mockRedisGet,
+          scanStream: mockRedisScanStream
+        };
+    });
+  };
 });
 
+// モック関数の初期化
+beforeEach(() => {
+  mockRedisGet.mockClear();
+  mockRedisScanStream.mockClear();
+});
+
+const { getUser, getUsers } = require('./users');
+
+// getUserのテスト
+test("getUser", async () => {
+
+  // モック関数で出力したい値を指定
+  mockRedisGet.mockResolvedValue(JSON.stringify({id: 1, name: 'alpha'});
+  
+  // 仮のリクエスト
+  const reqMock = { params: { id: 1} };
+
+  // モックによるレスポンス
+  const res = await getUser(reqMock);
+
+  // 戻り値のテスト
+  expect(res.id).toStrictEqual(1);
+  expect(res.name).toStrictEqual('alpha');
+  
+  // 呼び出し回数のテスト
+  expect(mockRedisGet).toHaveBeenCalledTimes(1);
+  
+  // 引数のテスト
+  const [arg1] = mockRedisGet.mock.calls[0];
+  expect(arg1).toStrictEqual('users:1');
+});
+
+
+// getUsersのテスト
 test('getUsers', async () => {
-  // AsyncIterator(モックからの出力)
+  // AsyncIterator
   const streamMock = {
     async* [symbol.asyncIterator]() {
-      yield ['users:1', 'users:2'];
-      yield ['users:3', 'users:4'];
+      yield ['users:1', 'users:2'],
+      yield ['users:3', 'users:4']
     }
   };
 
@@ -68,24 +154,17 @@ test('getUsers', async () => {
     }
     return Promise.resolve(null);
   }
-
+  
   const reqMock = {};
   // mockRedisScanStreamが内部実行される
-  const res = await get
+  const res = await getUsers(reqMock);
+  
+  // 呼び出し回数のテスト
+  expect(mockRedisGet).toHaveBeenCalledTimes(4);
+  
+  // 値のテスト
+  expect(res.users.length).toStrictEqual(4);
 ```
-
-## テスト
-+ 下記2行は同じ
-+ jest.expect(jest.fn().mock.calls.length).toStrictEqual({number})
-+ jest.expect(jest.fn()).toHaveBeenCalledTimes({number})
-
-| テスト構文 | 意味 |
-| :-- | :-- |
-| jest.expect({value}).toStrictEqual({value}) | 戻り値のチェック |
-| jest.expect({value}).toHaveBeenCalledTimes({number}) | 呼び出し回数 |
-| jest.expect({value}).toHaveBeenCalledWith(...) | 呼び出し |
-| jest.expect({value}).objectContaining({...}) | 中身の確認 |
-| jest.expect({value}).assertions(...) | アサーション |
 
 
 ## AsyncIteratorのmock化
