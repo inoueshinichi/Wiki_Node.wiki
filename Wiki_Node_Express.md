@@ -4,6 +4,18 @@
 +
 +
 
+## __filenameと__dirname
++ ES Moduleで実装するには一工夫必要
+
+```
+// ES Module
+import path from 'node:path';
+import { fileURLToPath } from 'url';
+
+const __filename == fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+```
+
 ## Express
 ```
 const express = require('express');
