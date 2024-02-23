@@ -48,8 +48,25 @@ setInerval(() => {
 
 ### 方法: 3点ヒープダンプ法
 + 3回ヒープダンプをとり、2回目と3回目の実行結果からGCから逃れているオブジェクトを見つける手法
-1. 1回目のヒートダンプを取得 (基準)
+1. 1回目のヒープダンプを取得 (基準)
 2. 2回目 : 1回目との間で1回以上GCが起動していることが期待できる
 3. 3回目 : 2回目との間で更にGCが働き, 合計2回以上GCが働いており, このGCをすり抜けたものがリーク対象と思われるので対策する.
 
+```
+const heapdump = require('heapdump');
+... プログラム
 
+// 末尾に追記
+// SIGUSR2にシグナルが来たら処理が走る
+process.on('SIGUSR2', () => {
+  console.log('heap dump start!');
+  heapdump.writeSnapshot(); // heapdump-xxxxというファイルが生成される
+  console.log('heap dump end!');
+  // ChromeのDevToolsを開き, Memoryタブ内にあるProfileから
+  // 生成されたファイルをLoadするでheapdump-xxxxを確認する.
+  // この処理を3回繰り返す
+```
+
++ `$ kill -USR2 {xxx.jsのPID}`
++ USR1シグナルは, Node.jsでdebuggerを起動するために使用されている.
++ USR1とUSR2はLinuxがユーザのために確保しておいたシグナル.
