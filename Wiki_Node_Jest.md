@@ -164,6 +164,56 @@ test('getUsers', async () => {
   
   // 値のテスト
   expect(res.users.length).toStrictEqual(4);
+}
+
+// getUserのテスト(失敗ケース)
+// Redisクライアントのget関数でPromise<Reject>を返す
+test('Fail getUser', () => {
+  // expectが呼ばれる期待数を指定
+  expect.assertions(2); // 失敗時にきちんと失敗した場合の期待する関数コールが行われることが重要
+
+  mockRedisGet.mockRejectedValue(new Error('something error'));
+
+  const reqMock = { params: { id: 1 } };
+  
+  // ここでPromise<Reject>をキャッチする
+  try {
+    await getUser(reqMock); // エラーを返す
+  } catch (err) {
+    expect(err.message).toStrictEqual('something error');
+    expect(err instanceof Error).toStrictEqual(true);
+  }
+});
+```
+
+### Jestのexpect.assertion(number)の代替手法
+1. 正常に処理が終了してしまったら、テストを落とす
+2. 想定する処理を網羅できるようにカウンターやフラグを用いてtry-catchの外側でアサーション処理を行う
+
+```
+// case 1
+const assert = require('assert');
+
+try {
+  await SomeFn();
+  assert.strictEqual(true, false, 'このassert処理が通ると正常終了しているのでおかしい');
+} catch (err) {
+  assert.strictEqual(err.message, 'something error', 'エラー文言が正しい');
+}
+
+// case 2
+const assert = require('assert');
+
+let counter = 0;
+
+try {
+  await SomeFn();
+} catch (err) {
+  counter++;
+  assert.strictEqual(err.message, 'something error', 'エラー文言が正しい');
+}
+
+assert.strictEqual(counter, 1, 'catchが呼ばれている');
 ```
 
 
