@@ -155,3 +155,47 @@ app.get('/your/path/to/usr/:id', cors, (req, res) => {
 });
 ```
 
+## Expressを静的ファイルを配信するサーバとして稼働させる
++ '$ npm install http-proxy-middleware'
+
+```
+const { createProxyMiddleware } = require('http-proxy-middleware');
+
+// /apiに対してProxyを設定してhttp://localhost:8000に転送
+app.use('/api', createProxyMiddleware({ target: 'http://localhost:8000' }));
+```
+
+## レスポンス関連
++ HTMLタグの表示 : res.send()
++ HTMLファイルの配信 : res.sendFile()
++ 静的ファイル全体の公開 : express.static()
+
+```
+| クライアント | index.htmlをリクエスト.     | サーバー |
+| JS.       |<------------------------>| static=|
+| CSS.      | index.jsをリクエスト.       | 公開.   |
+|.          |<------------------------>|.       |
+
+public(公開)
+          |- index.html
+          |- other.html
+          |- spa_index.html
+          |- sub
+          |    |- sub.html
+          |- static
+                  |- css
+                  |- js
+                      |- index.js
+---
+
+res.sendFile(path.join(__dirname, 'public', 'index.html');
+
+// ReactでSPAを実現する際は, リロード対策(指定URL以降のパスを指定しても同じhtmlファイルを返す)
+app.get('/*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'spa_index.html');
+});
+
+ 
+
+```
+
