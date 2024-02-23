@@ -22,3 +22,34 @@ ticks. total. nonlib. name
 3.     2.2%.  2.4%.   GC
 11.    8.0%.          shared libraries
 ```
+
+## メモリリーク調査
++ 実際に計測するしか手段がない
++ メモリ使用量をみてGCが起動して使用量が減った後に、徐々に溜まる場合が怪しい挙動
+
+計測コード<br />
+```
+// 2000msごとにGCを発生させる
+setInerval(() => {
+  try {
+    global.gc();
+  } catch (err) {
+    console.log('use --expose-gc');
+    process.exit(1);
+  }
+  const heapUsed = process.memoryUsage().headUsed;
+  console.log('Heap:', headUsed, 'bytes');
+}, 2000);
+```
+
+## メモリのヒープダンプ
++ `$ npm install -D (-g) heapdump`
++ https://postd.cc/simple-guide-to-finding-a-javascript-memory-leak-in-node-js/
+
+### 方法: 3点ヒープダンプ法
++ 3回ヒープダンプをとり、2回目と3回目の実行結果からGCから逃れているオブジェクトを見つける手法
+1. 1回目のヒートダンプを取得 (基準)
+2. 2回目 : 1回目との間で1回以上GCが起動していることが期待できる
+3. 3回目 : 2回目との間で更にGCが働き, 合計2回以上GCが働いており, このGCをすり抜けたものがリーク対象と思われるので対策する.
+
+
