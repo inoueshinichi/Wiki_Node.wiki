@@ -192,3 +192,35 @@ generator.next().value; // 3
 ### Symbol
 + 重複することの無い値を生成する
 + AsyncIteratorを実装するには, オブジェクトプロパティにSymbol.asyncItetatorを実装する
+
+```
+let sym1 = Symbol('sym');
+let sym2 = Symbol('sym');
+console.log(typeof sym1); // symbol
+console.log(sym1.toString()); // Symbol(sym)
+console.log(sym1.description); // sym
+console.log(sym1 == sym2); // false
+
+// Symbolは文字列や数値への暗黙的変換はできない
+console.log(sym1 + ""); // エラー
+console.log(sym1 - 0); // エラー
+
+// Boolean型への暗黙的変換はOK
+console.log(typeof !!sym1); // boolean
+
+
+// AsyncIterator
+const stream = {
+  Symbol('asyncIterator'): async * () => {
+    yield 1;
+    yield 2;
+  },
+
+  async * [Symbol.asyncIterator]() {
+    yield 1;
+    yield 2;
+  },
+}
+```
+
+
