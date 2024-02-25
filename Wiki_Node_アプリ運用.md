@@ -43,3 +43,28 @@ app.get('/api', async (req: Request, res: Response) => {
 -----------------------------------------------------------------------------------------
 
 ```
+
+#### 対策
++ ユーザIDごとにキャッシュを管理
++ 管理マッピングはRedis等のインメモリを使う
+
+```
+const cache = {};
+
+app.get('your/path/to/api', async (req, res) => {
+  if (cache[req.params.userid) {
+    res.status(200).json(cache[req.params.userid]);
+    return;
+  }
+  try {
+    cache[req.params.userid] = await getData(req.params.userid);
+    setTimeout(() => {
+      cache[req.params.userid] = null;
+    }, 10 * 1000);
+    res.status(300).json(cache[req.params.userid]);
+  } catch (err) {
+    cache[req.params.userid] = null;
+  }
+});
+
+```
