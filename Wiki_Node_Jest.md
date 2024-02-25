@@ -250,3 +250,39 @@ module_level_1() {
 }
 ``` 
 
+### try-catch構文の関数化と独自例外スロー
++ 関数化してModuleの外側に分離する
++ 独自例外を作成してexpress等のフレームワークによる統括的エラーハンドリングでエラーの種類を分割して判断する
+
+```
+// 400 Bad Request 
+class BadRequest extends Error {
+  #status: number;
+  #req: Request;
+  #message: string;
+  constructor(message: string, req: Request) {
+    super('Bad Request');
+    this.status = 400;
+    this.req = req;
+    this.message = message;
+  }
+}
+
+// 404 Not Found
+class NotFoundHTML extends Error {
+  #status: number;
+  constructor(message: string) {
+    super(message);
+    this.status = 404;
+  }
+}
+
+// 下位モジュールからの例外スロー
+const validation = (req: Request) => {
+  ...
+  if (...) {
+    throw new BadRequest('BadRequest', req);
+  }
+}
+```
+
