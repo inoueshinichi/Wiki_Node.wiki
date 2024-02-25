@@ -230,6 +230,23 @@ assert.strictEqual(counter, 1, 'catchが呼ばれている');
 + デメリットが多い
 
 ### 下位モジュールでthrowさせて上位モジュールでtry-catchさせる方法 
-+ デメリットとして下位モジュールでthrowさせる
-+ 
++ 下位モジュールでは, Responseオブジェクトに依存せずに,send関数を呼ぶ.
++ try-catchによる例外スローで上位モジュールに報告.
++ 例外スローで例外が発生したモジュール層から上位層に向けて自動でバブリングする.
++ モジュールの最終層ではエラーハンドリング必要.
+
+```
+module_level_1() {
+  const req = ...;
+  module_level_2(req) {
+    module_level_3(req) {
+      try {
+        const res = ...;
+      } catch (err) {
+        throw new Error('Throw Exception related with Response');
+      }
+    }
+  }
+}
+``` 
 
