@@ -257,9 +257,9 @@ module_level_1() {
 ```
 // 400 Bad Request 
 class BadRequest extends Error {
-  #status: number;
   #req: Request;
-  #message: string;
+  status: number;
+  message: string;
   constructor(message: string, req: Request) {
     super('Bad Request');
     this.status = 400;
@@ -270,7 +270,7 @@ class BadRequest extends Error {
 
 // 404 Not Found
 class NotFoundHTML extends Error {
-  #status: number;
+  status: number;
   constructor(message: string) {
     super(message);
     this.status = 404;
@@ -284,5 +284,55 @@ const validation = (req: Request) => {
     throw new BadRequest('BadRequest', req);
   }
 }
+
+// 例外スローされるか否かは上位モジュールではわからない
+const handler = async (req: Request) => {
+  validation(req); // 不明
+  ...
+}
+
+// クロージャを返す
+const wrapAPI = (fn: (req: Request) => any) => {
+  return (req: Request, res: Response, next: any) =>
+    try {
+      fn(req)
+      .then((res: Response) => {
+        res.status(200).json(res); // json like object
+      })
+      .catch((err: Error) => next(err)); // Promise<Error>
+    } catch ((err : Error) => {
+      next(err); // 包括的エラーハンドリングに転送
+    }
+  );
+}
+
+// Express
+app.get('your/path/to/api', wrapAPI(handler));
+
+// 包括的エラーハンドリング
+app.use((err: Error, req: Request, res: Response, next: any) => {
+  if (err instanceof BadRequest) {
+    console.log('[Bad Request]', req);
+    res.status(err.status).send(err.message);
+    return;
+  }
+
+  if (err instanceof NotFoundHTML) {
+    console.log('[NotFoundHTML]', req);
+    res.status(err.status).send(`
+     <html>
+       <body>
+         Not Found
+       </body>
+     </html>
+     `);
+  }
+
+  console.error('[Internal Server Error]', req);
+  res.status(500).send('Internal Server Error');
+});
+    
 ```
+
+
 
